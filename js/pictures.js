@@ -10,6 +10,8 @@ import { path, ell, circ, rrect, poly, star, heart, xf, petals, line, blob, curv
 import { R, F, sky, rainbow, sparkle, butterfly, balloon, bubble, fish, seaweed, shell, castle } from './scenery.js';
 import { OLD_PICS } from './pictures-old.js';
 import { AROUSALAND } from './art-arousaland.js';
+import { placeArt, artPoint, groups } from './art.js';
+import * as GDJ_PEG from './art/pegasus-gdj.js';
 
 export const COLOURS = {
   red: '#ff5470', orange: '#ff9a3c', yellow: '#ffe14d', green: '#5fd068', mint: '#a6f0cf', teal: '#33c9c4',
@@ -20,6 +22,21 @@ export const COLOUR_ORDER = Object.keys(COLOURS);
 export const EXTRA_COLOURS = ['#ff2d55', '#ff6b00', '#00c389', '#0a84ff', '#bf5af2', '#ff9ff3', '#000000', '#8e8e93'];
 
 const INK = '#3b2650';
+// place a free drawing from js/art/ (see js/art.js)
+const art = (s, A, o) => placeArt(s, A.ART, A.VB, { COLOURS, ...o });
+// extras drawn on top of a free drawing get that artist's line colour and width (shapes from index n0 on)
+function lineStyle(s, n0, lc, sw) {
+  for (let i = n0; i < s.length; i++) { s[i].lc = lc; if (s[i].deco) s[i].lw = Math.min(s[i].lw || 4, sw); else s[i].sw = sw; }
+}
+import * as VALENTINE from './art/kawaii-valentine.js';
+import * as SLEEPY from './art/sleepy-hyperslower.js';
+import * as SITTING from './art/sitting-gdj.js';
+import * as HAPPY from './art/happy-horse.js';
+import * as SCHADE from './art/walk-schade.js';
+import * as CHANELLE from './art/pastel-chanelle.js';
+import * as HIRNLICHT from './art/standing-hirnlicht.js';
+import * as BUNNY from './art/bunny-walnutty.js';
+import * as MAHUA from './art/rearing-mahua.js';
 
 // ---------- drawing kit: r = colour area, f = fixed fill, d = line; all through matrix m ----------
 const M = (x = 0, y = 0, sc = 1, flip = false, rot = 0) => new DOMMatrix().translate(x, y).rotate(rot).scale(flip ? -sc : sc, sc);
@@ -133,45 +150,14 @@ function kawaii() {
   for (const [x, y, r] of [[300, 70, 26], [700, 60, 24], [60, 470, 20], [950, 520, 20]]) R(s, star(x, y, r), 'yellow');
   R(s, path('M -20 590 C 200 560 400 600 600 585 C 800 570 900 590 1020 580 L 1020 720 L -20 720 Z'), 'mint');
   bloom(k, 140, 625, 34, 'purple'); bloom(k, 250, 665, 24, 'orange'); bloom(k, 860, 630, 34, 'blue'); bloom(k, 955, 670, 22, 'red');
-  // tail on the right, behind the body
-  k.r(ribbon([[600, 632], [700, 640], [775, 600], [790, 540], [760, 505], [728, 520]], [40, 54, 58, 52, 42, 34]), 'purple', 'tail');
-  // long wavy mane behind the head
-  k.r(ribbon([[372, 215], [330, 285], [348, 355], [322, 420], [345, 472], [385, 470]], [72, 74, 68, 58, 44, 34]), 'pink', 'mane');
-  k.r(ribbon([[628, 215], [670, 285], [652, 355], [678, 420], [655, 472], [615, 470]], [72, 74, 68, 58, 44, 34]), 'purple', 'mane');
-  // body (sitting, front view)
-  k.r(blob([[500, 400], [585, 420], [630, 500], [640, 590], [600, 645], [400, 645], [360, 590], [370, 500], [415, 420]]), 'white', 'body');
-  // haunches with the back hooves
-  k.r(ell(390, 582, 70, 60, -0.35), 'white', 'leg');
-  k.r(ell(610, 582, 70, 60, 0.35), 'white', 'leg');
-  k.r(star(392, 574, 28), 'yellow', 'mark');
-  k.r(ell(366, 632, 46, 24), 'lilac', 'hoof');
-  k.r(ell(634, 632, 46, 24), 'lilac', 'hoof');
-  // front legs
-  k.r(rrect(422, 400, 62, 232, 30), 'white', 'leg');
-  k.r(rrect(516, 400, 62, 232, 30), 'white', 'leg');
-  k.r(ell(458, 630, 40, 22), 'lilac', 'hoof');
-  k.r(ell(542, 630, 40, 22), 'lilac', 'hoof');
-  // ears
-  k.r(blob([[372, 225], [345, 165], [352, 100], [405, 140], [432, 195]], 0.9), 'white', 'ear');
-  k.r(blob([[384, 200], [368, 160], [370, 128], [398, 156], [410, 192]], 0.9), 'pink', 'earin');
-  k.r(blob([[628, 225], [655, 165], [648, 100], [595, 140], [568, 195]], 0.9), 'white', 'ear');
-  k.r(blob([[616, 200], [632, 160], [630, 128], [602, 156], [590, 192]], 0.9), 'pink', 'earin');
-  // head and muzzle
-  k.r(ell(500, 295, 176, 140), 'white', 'head');
-  k.r(ell(500, 378, 70, 40), 'lightpink', 'snout');
-  // two big fringe curls
-  k.r(ribbon([[530, 160], [460, 164], [412, 198], [414, 238], [446, 246]], [40, 60, 54, 40, 28]), 'pink', 'mane');
-  k.r(ribbon([[470, 160], [548, 166], [586, 196], [588, 226], [564, 236]], [40, 56, 48, 36, 26]), 'purple', 'mane');
-  horn(k, 500, 172, 124, 72, 0, 'gold');
-  // big bow on the left ear
-  bow(k, 372, 150, 46, 'red', -25, 'pink');
-  // face: huge sparkly eyes
-  sparkleEye(k, 420, 292, 34, 42, -1);
-  sparkleEye(k, 580, 292, 34, 42, 1);
-  k.r(ell(358, 348, 28, 17), 'pink', 'cheek');
-  k.r(ell(642, 348, 28, 17), 'pink', 'cheek');
-  k.f(ell(478, 372, 6, 8, -0.3), INK); k.f(ell(522, 372, 6, 8, 0.3), INK);
-  k.d(curve([[470, 396], [500, 410], [530, 396]]), 5);
+  // "Valentine Unicorn" (FreeSVG, CC0): chunky kawaii sticker with thick black lines, hugging a heart
+  art(s, VALENTINE, { x: 215, y: 62, w: 570, ink: '#1a1a1a', areas: {
+    0: ['red', 'mark'], 1: ['lightblue', 'head'], 2: ['lightblue', 'body'], 3: ['pink', 'mane'], 4: ['lightblue', 'leg'], 5: ['lightblue', 'leg'],
+    6: ['lilac', 'hoof'], 7: ['lilac', 'hoof'], 8: ['purple', 'tail'], 9: ['lilac', 'hoof'], 10: ['lilac', 'hoof'], 11: ['purple', 'mane'],
+    12: ['pink', 'earin'], 13: ['pink', 'earin'], 14: ['blue', 'mane'], 15: ['yellow', 'mane'], 16: ['lightblue', 'ear'], 17: ['lightblue', 'ear'],
+    18: ['lilac', 'mane'], 19: ['pink', 'tail'], 20: ['lightblue', 'ear'], 21: ['mint', 'mane'], 22: ['lightblue', 'ear'], 23: ['lightblue', 'mane'],
+    24: ['yellow', 'horn'], 25: ['pink', 'mane'], 26: ['gold', 'horn'], 27: ['yellow', 'horn'], 28: ['purple', 'mane'], 29: ['gold', 'horn'],
+    30: ['blue', 'tail'], 31: ['gold', 'horn'], 32: ['teal', 'mane'] } });
   return s;
 }
 
@@ -471,10 +457,21 @@ function sleepy() {
   for (const [x, y, r] of [[340, 70, 24], [520, 120, 18], [640, 55, 26], [900, 90, 22], [960, 250, 16], [60, 330, 18], [380, 220, 14], [820, 200, 18]]) R(s, star(x, y, r), 'yellow');
   R(s, puff(480, 585, 860, 230, 9, 0.3), 'white');
   R(s, puff(900, 470, 200, 90), 'lightblue');
-  uni(s, { x: 440, y: 440, sc: 1.08, pose: 'lie', head: 'baby', hs: 1.02, eyes: 'sleepy', mane: 'flow', tail: 'curly', horn: 'nub', tilt: 8, chub: 1.1,
-    acc: ['nightcap', 'blanket'],
-    col: { body: 'lightblue', mane: ['pink', 'lilac'], tail: ['pink'], hoof: 'gold', acc: 'purple', acc2: 'lilac', snout: 'lightpink' } });
-  for (const [zx, zy, zs] of [[760, 280, 34], [810, 215, 42], [872, 140, 52]]) {
+  // "Sleeping unicorn" by hyperslower (Openclipart, CC0): soft round baby style with purple lines
+  const SL = { x: 150, y: 190, w: 650 };
+  art(s, SLEEPY, { ...SL, idx: groups({
+    body: ['lightblue', [0, 17, 24]], head: ['lightblue', [4]], snout: ['lightblue', [26]], ear: ['lightblue', [6]], earin: ['pink', [15]],
+    cheek: ['pink', [23]], horn: ['gold', [5, 8, 10, 14]], horn2: ['yellow', [16, 19, 20]],
+    mane: ['lilac', [1]], mane2: ['mint', [2]], mane3: ['pink', [3, 9]], mane4: ['lightpink', [7, 21]], mane5: ['yellow', [12, 13]],
+    tail: ['mint', [18]], tail2: ['yellow', [28]], tail3: ['lilac', [34]], leg: ['lightblue', [30]], hoof: ['gold', [31, 32, 33]] }) });
+  // a star blanket over her back
+  const bk = kit(s), n0 = s.length;
+  const [bx, by] = artPoint(SLEEPY.VB, SL, 560, 420);
+  bk.r(blob([[bx - 120, by - 30], [bx - 40, by - 70], [bx + 80, by - 66], [bx + 150, by - 20], [bx + 150, by + 70], [bx - 110, by + 76]], 0.8), 'purple');
+  bk.r(star(bx + 20, by + 4, 34), 'yellow');
+  for (const [dx, dy, r] of [[-80, -10, 18], [90, 20, 16], [-30, 45, 14], [110, -30, 13]]) bk.r(star(bx + dx, by + dy, r), 'yellow');
+  lineStyle(s, n0, '#6b3f8f', 2.5);
+  for (const [zx, zy, zs] of [[760, 240, 34], [810, 175, 42], [872, 100, 52]]) {
     const t = zs * 0.3;
     R(s, poly([[zx, zy], [zx + zs, zy], [zx + zs, zy + t], [zx + t * 1.3, zy + zs - t], [zx + zs, zy + zs - t], [zx + zs, zy + zs], [zx, zy + zs], [zx, zy + zs - t], [zx + zs - t * 1.3, zy + t], [zx, zy + t]]), 'white');
   }
@@ -486,35 +483,38 @@ function portrait() {
   const s = []; sky(s, 'mint');
   for (const [x, y, r, c] of [[110, 120, 38, 'pink'], [205, 330, 22, 'red'], [880, 90, 30, 'pink'], [930, 300, 24, 'purple']]) R(s, heart(x, y, r), c);
   for (const [x, y] of [[300, 60], [70, 450], [960, 470]]) R(s, star(x, y, 20), 'yellow');
-  const c = { ...UCOL, body: 'lilac', mane: ['pink', 'purple', 'blue', 'mint', 'yellow'], horn: 'gold' };
-  const k = kit(s, M(520, 352, 1.5, true));
-  k.r(ribbon([[-20, 60], [-45, 190], [-60, 320]], [150, 185, 220]), c.body, 'neck');
-  // long curly mane
-  [[-20, -88], [-52, -76], [-78, -48], [-92, -10], [-90, 30]].forEach(([x, y], i) => {
-    k.r(ribbon([[x, y], [x - 50, y + 50], [x - 34, y + 135], [x - 74, y + 205], [x - 52, y + 262]], [50, 58, 56, 50, 40]), c.mane[i], 'mane');
-    k.d(spiral(x - 52, y + 258, 15, 1.3, i), 3.5);
-  });
-  uHead(k, c, { head: 'long', eyes: 'sparkle', mouth: 'smile' });
-  // flower crown
-  for (const [x, y, ang] of [[-70, -78, -150], [-40, -102, -110], [38, -96, -60], [70, -76, -20]]) leaf(k, x, y, 34, ang);
-  [[-88, -52, 'pink'], [-62, -86, 'yellow'], [-30, -100, 'red'], [44, -88, 'blue'], [74, -64, 'pink'], [98, -34, 'purple']].forEach(([x, y, pc], i) =>
-    bloom(k, x, y, i % 2 ? 19 : 24, pc, i % 2 ? 'orange' : 'yellow'));
+  // "Unicorn - Colour Remix" by GDJ (Openclipart, public domain): chunky seated baby with huge shiny eyes and a rainbow horn
+  const SP = { x: 300, y: 175, w: 400 };
+  const sidx = {};
+  const SPC = { '#ddcdcd': ['lilac', 'body'], '#be9494': ['pink', 'snout'], '#646464': ['purple', 'hoof'], '#77c361': ['pink', 'mane'],
+    '#c37361': ['pink', 'cheek'], '#896041': ['purple', 'earin'], '#6f6f6f': { shade: 'rgba(59,38,80,0.12)' }, '#f9f9f9': { fixed: '#ffffff' } };
+  SITTING.ART.forEach((r, i) => { if (SPC[r[0]]) sidx[i] = SPC[r[0]]; else if (i >= 36 && i <= 43) sidx[i] = [null, 'horn']; });
+  art(s, SITTING, { ...SP, ink: '#111', idx: sidx });
+  // flower crown around the horn
+  const kc = kit(s), n0 = s.length;
+  const [hx, hy] = artPoint(SITTING.VB, SP, 617, 262);
+  for (const [dx, dy, ang] of [[-120, 10, -160], [-60, -20, -120], [60, -20, -60], [120, 10, -20]]) leaf(kc, hx + dx, hy + dy, 36, ang);
+  [[-140, 24, 'pink'], [-96, -6, 'yellow'], [-48, -22, 'red'], [48, -22, 'blue'], [96, -6, 'pink'], [140, 24, 'purple']].forEach(([dx, dy, pc], i) =>
+    bloom(kc, hx + dx, hy + dy, i % 2 ? 22 : 27, pc, i % 2 ? 'orange' : 'yellow'));
+  lineStyle(s, n0, '#111', 5);
   const kg = kit(s);
   bloom(kg, 80, 620, 44, 'pink'); bloom(kg, 180, 660, 30, 'blue'); bloom(kg, 930, 610, 44, 'purple'); bloom(kg, 840, 665, 28, 'orange');
   leaf(kg, 120, 600, 60, -40); leaf(kg, 890, 590, 60, -140);
   return s;
 }
 
-// ---------- 4. Flying pegasus over a rainbow: slim, star eyes, wind-blown mane, flying scarf ----------
+// ---------- 4. Flying pegasus over a rainbow: fine line art "Winged Unicorn Line Art" by GDJ (CC0) ----------
+// Elegant, detailed ink drawing: the artist's own black lines, the white areas between them are the colour areas.
 function pegasus() {
   const s = []; sky(s, 'lightblue');
-  rainbow(s, 500, 720, 600, 42);
-  R(s, puff(130, 640, 330, 140), 'white'); R(s, puff(870, 650, 330, 140), 'white');
-  R(s, puff(110, 140, 170, 76), 'white'); R(s, puff(900, 110, 160, 70), 'white');
-  uni(s, { x: 500, y: 430, sc: 0.92, pose: 'fly', wings: true, ws: 1.2, head: 'long', eyes: 'star', mane: 'stream', horn: 'star', chub: 0.92, lw: 0.92,
-    markShape: 'heart',
-    col: { body: 'white', mane: ['purple', 'pink', 'blue', 'yellow'], tail: ['purple', 'pink'], wing: 'lilac', hoof: 'gold', mark: 'pink', gem: 'yellow' } });
-  for (const [x, y] of [[60, 60], [320, 80], [860, 220]]) R(s, star(x, y, 22), 'yellow');
+  rainbow(s, 500, 760, 640, 40);
+  R(s, puff(130, 650, 330, 140), 'white'); R(s, puff(880, 660, 330, 140), 'white');
+  R(s, puff(110, 120, 170, 76), 'white'); R(s, puff(880, 90, 160, 70), 'white');
+  for (const [x, y] of [[60, 260], [330, 50], [930, 250]]) R(s, star(x, y, 22), 'yellow');
+  const A = { 0: ['lightpink', 'body'], 1: ['lilac', 'wing'], 2: ['lightblue', 'wing'], 3: ['purple', 'tail'], 4: ['lightpink', 'leg'], 5: ['pink', 'mane'],
+    6: ['pink', 'tail'], 7: ['lightpink', 'head'], 8: ['blue', 'mane'], 9: ['lightpink', 'leg'], 10: ['lightpink', 'leg'], 11: ['purple', 'mane'], 12: ['purple', 'mane'],
+    13: ['pink', 'mane'], 14: ['pink', 'mane'], 15: ['gold', 'hoof'], 16: ['gold', 'hoof'], 17: ['blue', 'mane'], 18: ['gold', 'hoof'], 19: ['gold', 'hoof'] };
+  art(s, GDJ_PEG, { x: 150, y: 30, w: 720, areas: A, area: 'white', ink: '#222', minSw: 2.5 });
   return s;
 }
 
@@ -547,10 +547,19 @@ function birthday() {
     R(s, blob([[cx, 186], [cx + 12, 210], [cx, 224], [cx - 12, 210]], 0.9), 'orange');
   }
   for (const [x, y, c] of [[700, 545, 'red'], [790, 560, 'yellow'], [880, 545, 'blue'], [740, 430, 'pink'], [840, 432, 'yellow']]) R(s, circ(x, y, 12), c);
-  shadow(s, 330, 590, 170);
-  uni(s, { x: 320, y: 440, sc: 0.9, pose: 'stand', head: 'chibi', eyes: 'happy', mouth: 'open', mane: 'tufts', tail: 'tufts', horn: 'nub', chub: 1.15, lw: 1.08,
-    acc: ['partyhat', 'bowtie'],
-    col: { body: 'peach', mane: ['red', 'yellow', 'blue', 'green', 'purple'], tail: ['red', 'yellow', 'blue'], hoof: 'purple', acc: 'red', acc2: 'white', bow: 'yellow', mark: 'pink' } });
+  shadow(s, 290, 625, 200);
+  // "Unicorn happy horse" (FreeSVG, CC0): flat vector, no lines of its own, so it gets a thin dark-pink line
+  const HH = { x: 20, y: 105, w: 530 };
+  art(s, HAPPY, { ...HH, sw: 3, lc: '#8c2a55', idx: groups({
+    tail: ['purple', [0]], tail2: ['pink', [1]], tail3: ['lightpink', [4]], leg: ['peach', [2, 3, 18, 19]], mane: ['lightpink', [5]], mane2: ['pink', [6, 14]],
+    mane3: ['purple', [16, 17]], head: ['peach', [7]], horn: ['gold', [9]], body: ['peach', [11]], '-ink': ['ink', [12, 13, 20, 21, 22, 23]] }) });
+  // party hat and bow tie on top
+  const kh = kit(s), n0 = s.length;
+  const [hx, hy] = artPoint(HAPPY.VB, HH, 262, 200);
+  partyHat(kh, { acc: 'red', acc2: 'white', bow: 'yellow' }, hx, hy + 6, 22);
+  const [nx, ny] = artPoint(HAPPY.VB, HH, 330, 470);
+  bow(kh, nx, ny, 38, 'yellow', 60, 'red');
+  lineStyle(s, n0, '#8c2a55', 3);
   return s;
 }
 
@@ -586,13 +595,21 @@ function mommy() {
 function mermaid() {
   const s = []; sky(s, 'lightblue');
   R(s, path('M -20 600 C 150 575 300 610 500 595 C 700 580 850 610 1020 590 L 1020 720 L -20 720 Z'), 'peach');
-  seaweed(s, 70, 640, 260, 'green'); seaweed(s, 140, 650, 180, 'mint'); seaweed(s, 930, 640, 240, 'green');
+  seaweed(s, 70, 640, 260, 'green'); seaweed(s, 140, 650, 180, 'mint'); seaweed(s, 600, 650, 120, 'green');
   shell(s, 300, 665, 1.1, 'pink'); R(s, star(820, 640, 34), 'orange');
-  fish(s, 160, 200, 0.9, 'orange'); fish(s, 860, 380, 0.8, 'yellow', true);
-  uni(s, { x: 540, y: 384, sc: 0.88, pose: 'swim', mermaid: true, head: 'long', eyes: 'sparkle', mane: 'wave', maneLen: 1, horn: 'spiral',
-    acc: ['starfish', 'shells'],
-    col: { body: 'mint', mane: ['teal', 'purple', 'blue', 'lilac'], tail: ['teal', 'purple'], hoof: 'lilac', horn: 'lilac', acc: 'pink', acc2: 'peach' } });
-  for (const [x, y, r] of [[890, 130, 26], [940, 70, 16], [860, 240, 14], [420, 80, 18], [360, 170, 12]]) bubble(s, x, y, r);
+  fish(s, 160, 200, 0.9, 'orange'); fish(s, 150, 470, 0.8, 'yellow');
+  // "Cute unicorn" by Schade (Openclipart, CC0): clean cartoon with big round eye; a fish tail covers her legs
+  const SC = { x: 250, y: 40, w: 560 };
+  // fish tail first, so it grows out from behind her body, then curls up to a big fin on the right
+  const tk = kit(s), n0 = s.length;
+  tk.r(ribbon([[690, 380], [750, 480], [830, 520], [895, 465], [912, 400]], [170, 140, 100, 70, 50]), 'teal', 'tail');
+  tk.r(blob([[880, 410], [860, 320], [890, 250], [935, 300], [945, 230], [990, 280], [975, 370], [925, 420]], 0.6), 'purple', 'tail');
+  for (const [x, y, r] of [[745, 520, 32], [810, 530, 26], [862, 490, 18]]) tk.d(path(`M ${x - r} ${y} Q ${x} ${y + r} ${x + r} ${y}`), 3);
+  lineStyle(s, n0, '#1b1b2a', 4);
+  art(s, SCHADE, { ...SC, minSw: 3, idx: groups({
+    horn: ['lilac', [30, 32, 34]], horn2: ['pink', [31, 33, 35]], ear: ['mint', [36]], earin: ['pink', [37]], mane: ['purple', [23, 15]], head: ['mint', [16]],
+    snout: ['pink', [4]], body: ['mint', [5, 7]], '-eye': [{ fixed: '#ffffff' }, [18, 21]] }), drop: [0, 1, 2, 3, 6, 8, 13, 14, 9, 10, 11, 12] });
+  for (const [x, y, r] of [[890, 130, 26], [940, 70, 16], [860, 240, 14], [640, 60, 16], [700, 105, 11]]) bubble(s, x, y, r);
   return s;
 }
 
@@ -607,43 +624,48 @@ function princess() {
   R(s, path('M 200 580 C 300 600 420 610 520 640 L 700 720 L 380 720 C 330 660 260 620 160 590 Z'), 'peach');
   bloom(k, 470, 600, 24, 'pink'); bloom(k, 960, 640, 30, 'purple'); bloom(k, 60, 650, 26, 'yellow', 'orange');
   shadow(s, 700, 612, 170);
-  uni(s, { x: 745, y: 440, sc: 0.8, flip: true, pose: 'prance', head: 'long', eyes: 'open', mane: 'braid', tail: 'flow', chub: 0.95,
-    acc: ['tiara', 'cape'],
-    col: { body: 'lightpink', mane: ['purple', 'lilac'], tail: ['purple', 'lilac'], hoof: 'gold', crown: 'gold', gem: 'pink', acc: 'purple', acc2: 'gold', bow: 'blue' } });
+  // "Pastel unicorn" by Chanelle (Openclipart, CC0): detailed storybook style, many curly mane and tail locks
+  const CH = { x: 540, y: 140, w: 430 };
+  // parts by where each shape sits (drawing units, 1267 wide, faces left); black = the artist's lines
+  const cidx = {};
+  CHANELLE.ART.forEach((r, i) => {
+    const [f] = r, [x, y] = r[5] || [0, 0];
+    if (f === '#000000') return;
+    if (y > 1240) cidx[i] = ['gold', 'hoof'];
+    else if (x < 330 && y < 430) cidx[i] = f === '#dce0dc' ? ['gold', 'horn'] : f === '#e2def0' ? ['lilac', 'mane'] : ['pink', 'head'];
+    else if (['#e2def0', '#d4edf9', '#e9efc6'].includes(f)) cidx[i] = [null, x > 780 ? 'tail' : 'mane'];
+    else cidx[i] = ['pink', y > 850 ? 'leg' : 'body'];
+  });
+  art(s, CHANELLE, { ...CH, ink: '#2a2a2a', idx: cidx, drop: [40, 57, 82, 104] }); // dropped: white paper pieces round the horse
+  // a little gold crown and a cape
+  const kp = kit(s), n0 = s.length;
+  const [cx, cy] = artPoint(CHANELLE.VB, CH, 280, 150);
+  kp.r(blob([[cx - 34, cy + 8], [cx - 38, cy - 24], [cx - 20, cy - 10], [cx - 6, cy - 44], [cx + 8, cy - 14], [cx + 24, cy - 42], [cx + 34, cy - 8], [cx + 44, cy - 26], [cx + 40, cy + 10], [cx, cy + 16]], 0.3), 'gold', 'crown');
+  kp.r(heart(cx + 4, cy - 2, 10), 'pink', 'gem');
+  lineStyle(s, n0, '#2a2a2a', 3);
   return s;
 }
 
-// ---------- 9. Unicorn and her bunny friend: chubby baby with pigtails, bandana and a daisy ----------
+// ---------- 9. Unicorn and her bunny friend ----------
 function bunny() {
   const s = []; sky(s, 'lightblue');
-  R(s, puff(140, 100, 210, 86), 'white');
+  R(s, puff(830, 260, 190, 76), 'white');
   ground(s, 'green', 560);
   butterfly(s, 560, 140, 1.1, 'pink', 'yellow'); butterfly(s, 880, 120, 0.9, 'blue', 'lilac');
   const k = kit(s);
-  bloom(k, 60, 640, 32, 'red'); bloom(k, 520, 660, 26, 'purple'); bloom(k, 960, 650, 30, 'pink');
-  shadow(s, 350, 600, 170);
-  uni(s, { x: 360, y: 430, sc: 0.84, pose: 'stand', head: 'baby', hs: 1.0, eyes: 'round', mouth: 'smile', mane: 'pigtails', tail: 'curly', horn: 'spiral', chub: 1.15, lw: 1.12,
-    acc: ['bandana', 'daisy'], markShape: 'heart',
-    col: { body: 'yellow', mane: ['purple', 'pink', 'lilac'], tail: ['purple', 'pink'], hoof: 'pink', acc: 'red', bow: 'blue', mark: 'red', horn: 'pink' } });
-  // bunny
-  const b = kit(s, M(770, 470, 1));
-  shadow(s, 770, 615, 80);
-  b.r(ribbon([[-22, -60], [-34, -140], [-24, -175]], [34, 40, 30]), 'white');
-  b.r(ribbon([[22, -60], [40, -140], [34, -172]], [34, 40, 30]), 'white');
-  b.r(ribbon([[-24, -80], [-32, -140]], [14, 16]), 'pink');
-  b.r(ribbon([[24, -80], [38, -138]], [14, 16]), 'pink');
-  b.r(ell(0, 70, 74, 80), 'white');
-  b.r(ell(0, 80, 40, 46), 'lightpink');
-  b.r(ell(-44, 142, 40, 20), 'white'); b.r(ell(44, 142, 40, 20), 'white');
-  b.r(circ(0, -20, 66), 'white');
-  eye(b, -24, -24, 12, 15, -1, false); eye(b, 24, -24, 12, 15, 1, false);
-  b.r(ell(-42, 6, 13, 8), 'pink'); b.r(ell(42, 6, 13, 8), 'pink');
-  b.f(heart(0, 2, 8), INK);
-  b.d(curve([[-12, 16], [0, 24], [12, 16]]), 4);
-  // carrot in her paws
-  b.r(blob([[-14, 40], [14, 40], [4, 110], [-4, 110]], 0.6), 'orange');
-  leaf(b, 0, 40, 30, -110); leaf(b, 0, 40, 28, -70);
-  b.r(ell(-30, 52, 20, 15), 'white'); b.r(ell(30, 52, 20, 15), 'white');
+  bloom(k, 60, 640, 32, 'red'); bloom(k, 560, 665, 26, 'purple'); bloom(k, 960, 650, 30, 'pink');
+  shadow(s, 300, 655, 170);
+  // "Standing Unicorn" by Hirnlichtspiele (Openclipart, public domain): elegant heraldic engraving, rearing with a curly tail
+  const horn = ['yellow', 'horn'];
+  art(s, HIRNLICHT, { x: 70, y: 115, w: 440, ink: '#111', minSw: 2.5, areas: {
+    0: ['yellow', 'body'], 1: ['yellow', 'leg'], 2: ['purple', 'tail'], 3: ['yellow', 'leg'], 4: ['purple', 'mane'], 5: ['pink', 'hoof'], 6: ['yellow', 'neck'],
+    7: ['pink', 'hoof'], 8: ['pink', 'hoof'], 9: ['pink', 'hoof'], 10: ['lilac', 'mane'], 11: ['pink', 'hoof'], 12: ['yellow', 'head'], 13: ['pink', 'hoof'],
+    14: horn, 15: ['pink', 'tail'], 16: horn, 17: horn, 18: horn, 19: ['yellow', 'body'], 20: horn, 21: ['white', 'eye'], 22: horn, 23: ['pink', 'earin'],
+    24: horn, 25: horn, 26: ['pink', 'tail'], 27: horn, 28: ['lilac', 'tail'], 29: ['yellow', 'ear'], 30: ['pink', 'tail'], 31: ['lilac', 'tail'],
+    32: horn, 33: ['lilac', 'tail'], 34: ['pink', 'tail'] } });
+  // "Easter bunny" by walnutty (Openclipart, CC0): her bunny friend, drawn by another hand, holding a big egg
+  shadow(s, 770, 640, 90);
+  art(s, BUNNY, { x: 660, y: 270, w: 230, greyShade: true, idx: { 13: 'lilac', 3: 'lilac', 14: 'lilac' } });
   return s;
 }
 
@@ -655,10 +677,24 @@ function rearing() {
   const k = kit(s);
   for (const [x, y] of [[250, 230], [930, 260], [60, 520], [940, 520]]) sparkle(s, x, y, 16);
   bloom(k, 120, 650, 30, 'pink'); bloom(k, 880, 655, 30, 'blue');
-  shadow(s, 470, 616, 150);
-  uni(s, { x: 500, y: 468, sc: 0.88, pose: 'rear', head: 'baby', eyes: 'happy', mouth: 'open', mane: 'flow', maneLen: 1.1, tail: 'flow', horn: 'spiral', chub: 1.0,
-    acc: ['tutu'],
-    col: { body: 'lilac', mane: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'], tail: ['purple', 'yellow'], hoof: 'purple', acc: 'pink', acc2: 'lightpink', bow: 'purple' } });
+  shadow(s, 480, 640, 170);
+  // "Rearing unicorn" by mahua (Openclipart, CC0): spiky, energetic bold-outline cartoon; parts sorted by where they sit
+  const RE = { x: 230, y: 30, w: 600 };
+  const idx = {};
+  MAHUA.ART.forEach((r, i) => {
+    const [f] = r, [x, y] = (r[5] || [0, 0]).map((v) => v * 2); // drawing is 500 wide; thresholds are in 1000-px debug units
+    if (f === '#9aa8cb' || f === '#9aa8cc') idx[i] = ['lilac', y < 190 && x < 270 ? 'head' : x < 215 && y > 190 ? 'leg' : y > 330 ? 'leg' : 'body'];
+    else if (f === '#4066b0') idx[i] = [x > 290 && y > 250 ? 'blue' : 'lightblue', x > 290 && y > 250 ? 'tail' : 'mane'];
+    else if (f === '#214ba0' || f === '#6383c2' || f === '#6384c3') idx[i] = { shade: f === '#214ba0' ? 'rgba(30,20,90,0.22)' : 'rgba(255,255,255,0.35)' };
+    else if (f === '#3f403f') idx[i] = ['gold', y < 100 ? 'horn' : 'hoof'];
+    else if (f === '#e597c1') idx[i] = ['pink', 'earin'];
+  });
+  art(s, MAHUA, { ...RE, ink: '#111', idx });
+  // a ballerina tutu round her hips
+  const kt = kit(s), n0 = s.length;
+  const at = artPoint(MAHUA.VB, RE, 600, 610);
+  uTutu(kt, { acc: 'pink', acc2: 'lightpink' }, at);
+  lineStyle(s, n0, '#111', 4);
   return s;
 }
 

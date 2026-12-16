@@ -58,10 +58,11 @@ function picturePreview(id, w = 360) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 700);
   x.lineJoin = 'round'; x.lineCap = 'round';
   for (const sh of pic.shapes) {
-    if (sh.deco) { x.strokeStyle = '#5b3d7c'; x.lineWidth = sh.lw || 4; x.stroke(sh.p); continue; }
-    x.fillStyle = sh.fixed || COLOURS[sh.c] || sh.c; x.fill(sh.p);
+    if (sh.deco) { x.strokeStyle = sh.lc || '#5b3d7c'; x.lineWidth = sh.lw || 4; x.stroke(sh.p); continue; }
+    if (sh.shade) { x.fillStyle = sh.shade; x.fill(sh.p, sh.rule || 'nonzero'); continue; }
+    x.fillStyle = sh.fixed || COLOURS[sh.c] || sh.c; x.fill(sh.p, sh.rule || 'nonzero');
     if (sh.fixed && sh.nl) continue;
-    x.strokeStyle = '#5b3d7c'; x.lineWidth = 5; x.stroke(sh.p);
+    if ((sh.sw ?? 5) > 0) { x.strokeStyle = sh.lc || '#5b3d7c'; x.lineWidth = sh.sw ?? 5; x.stroke(sh.p); }
   }
   previewCache[id] = c;
   return c;

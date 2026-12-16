@@ -58,6 +58,7 @@ const P = (px, py) => ev(`(() => { const c = __uc.colouring, r = c.cv.getBoundin
 try {
   await connect();
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+  await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true }); // always load the newest files
   // SILENT: the OS voice ignores --mute-audio, so remove speech and Web Audio before the page runs
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     try { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); } catch (e) {}

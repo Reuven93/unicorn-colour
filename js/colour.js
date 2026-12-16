@@ -59,15 +59,15 @@ export class Colouring {
     const w = PW / LR, h = PH / LR;
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true });
-    const blockers = this.shapes.map((s, i) => ({ s, i })).filter((o) => !o.s.deco);
+    const blockers = this.shapes.map((s, i) => ({ s, i })).filter((o) => !o.s.deco && !o.s.shade);
     const palette = [];
     for (const r of this.regions) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
       x.setTransform(1 / LR, 0, 0, 1 / LR, 0, 0);
       x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000';
-      x.fill(r.sh.p);
+      x.fill(r.sh.p, r.sh.rule || 'nonzero');
       x.globalCompositeOperation = 'destination-out';
-      for (const b of blockers) if (b.i > r.i) x.fill(b.s.p);
+      for (const b of blockers) if (b.i > r.i) x.fill(b.s.p, b.s.rule || 'nonzero');
       const d = x.getImageData(0, 0, w, h).data;
       const grid = new Float32Array(w * h);
       let area = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -110,9 +110,9 @@ export class Colouring {
     c.width = Math.ceil((bx1 - bx0) * K); c.height = Math.ceil((by1 - by0) * K);
     const x = c.getContext('2d');
     x.setTransform(K, 0, 0, K, -bx0 * K, -by0 * K);
-    x.fillStyle = '#000'; x.fill(r.sh.p);
+    x.fillStyle = '#000'; x.fill(r.sh.p, r.sh.rule || 'nonzero');
     x.globalCompositeOperation = 'destination-out';
-    this.shapes.forEach((s, i) => { if (i > r.i && !s.deco) x.fill(s.p); });
+    this.shapes.forEach((s, i) => { if (i > r.i && !s.deco && !s.shade) x.fill(s.p, s.rule || 'nonzero'); });
     r._mask = c;
     return c;
   }
@@ -157,13 +157,7 @@ export class Colouring {
     const [f, ox, oy] = this.baseMatrix();
     c.setTransform(f, 0, 0, f, ox, oy);
     c.lineJoin = 'round'; c.lineCap = 'round';
-    for (const s of this.shapes) {
-      if (s.deco) { c.globalCompositeOperation = 'source-over'; c.strokeStyle = LINE; c.lineWidth = s.lw || 4; c.stroke(s.p); continue; }
-      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(s.p);
-      c.globalCompositeOperation = 'source-over';
-      if (s.fixed) { c.fillStyle = s.fixed; c.fill(s.p); if (s.nl) continue; }
-      c.strokeStyle = LINE; c.lineWidth = 5; c.stroke(s.p);
-    }
+    for (const s of this.shapes) drawLine(c, s);
     this.linesDirty = false;
   }
 
@@ -317,8 +311,8 @@ export class Colouring {
     let found = null;
     for (let i = this.shapes.length - 1; i >= 0; i--) {
       const s = this.shapes[i];
-      if (s.deco) continue;
-      if (c.isPointInPath(s.p, px, py)) { found = s.fixed ? null : this.regionOf.get(i); break; }
+      if (s.deco || s.shade) continue;
+      if (c.isPointInPath(s.p, px, py, s.rule || 'nonzero')) { found = s.fixed ? null : this.regionOf.get(i); break; }
     }
     c.restore();
     return found;
@@ -540,12 +534,7 @@ export class Colouring {
     // lines (with hidden-line removal on a separate layer)
     const l = document.createElement('canvas'); l.width = w; l.height = h;
     const lx = l.getContext('2d'); lx.setTransform(sc, 0, 0, sc, 0, 0); lx.lineJoin = 'round'; lx.lineCap = 'round';
-    for (const s of this.shapes) {
-      if (s.deco) { lx.strokeStyle = LINE; lx.lineWidth = s.lw || 4; lx.stroke(s.p); continue; }
-      lx.globalCompositeOperation = 'destination-out'; lx.fill(s.p); lx.globalCompositeOperation = 'source-over';
-      if (s.fixed) { lx.fillStyle = s.fixed; lx.fill(s.p); if (s.nl) continue; }
-      lx.strokeStyle = LINE; lx.lineWidth = 5; lx.stroke(s.p);
-    }
+    for (const s of this.shapes) drawLine(lx, s);
     x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(l, 0, 0);
     x.setTransform(sc, 0, 0, sc, 0, 0);
     for (const s of this.stickers) drawSticker(x, s, 1e9);
@@ -568,6 +557,18 @@ export class Colouring {
   }
 }
 
+// the line layer for one picture shape: deco = a line, shade = soft shadow over the paint,
+// otherwise cut out what is under it, fill fixed parts, then the outline (own colour/width per drawing; sw 0 = none)
+export function drawLine(c, s) {
+  c.globalCompositeOperation = 'source-over';
+  if (s.deco) { c.strokeStyle = s.lc || LINE; c.lineWidth = s.lw || 4; c.stroke(s.p); return; }
+  if (s.shade) { c.fillStyle = s.shade; c.fill(s.p, s.rule || 'nonzero'); return; }
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(s.p, s.rule || 'nonzero');
+  c.globalCompositeOperation = 'source-over';
+  if (s.fixed) { c.fillStyle = s.fixed; c.fill(s.p, s.rule || 'nonzero'); if (s.nl) return; }
+  const w = s.sw ?? 5;
+  if (w > 0) { c.strokeStyle = s.lc || LINE; c.lineWidth = w; c.stroke(s.p); }
+}
 function drawSticker(c, s, t) {
   const age = t - (s.born || 0);
   const pop = age < 350 ? 1 + 0.35 * Math.sin((age / 350) * Math.PI) : 1;

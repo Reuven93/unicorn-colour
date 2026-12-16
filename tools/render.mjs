@@ -29,6 +29,7 @@ try {
     if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('ERR ' + d.params.args.map((a) => a.value ?? a.description).join(' '));
   });
   await send('Runtime.enable'); await send('Page.enable');
+  await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true }); // always load the newest files
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     try { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); } catch (e) {}
     try { window.SpeechSynthesisUtterance = undefined; window.AudioContext = undefined; window.webkitAudioContext = undefined; window.Audio = undefined; HTMLMediaElement.prototype.play = () => Promise.reject(new Error('silent')); } catch (e) {}` });

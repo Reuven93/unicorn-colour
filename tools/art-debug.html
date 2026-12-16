@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0">
+<script type="module">
+// Debug: list the shapes of one picture in draw order with their kind, colour and box (?id=bunny)
+import { getPicture } from '../js/pictures.js';
+const id = new URLSearchParams(location.search).get('id');
+const pic = getPicture(id);
+const shapes = pic.shapes;
+const c = document.createElement('canvas'); c.width = 1000; c.height = 700; const x = c.getContext('2d');
+const rows = shapes.map((s, i) => {
+  // rough box: scan a coarse grid
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0;
+  for (let yy = 0; yy < 700; yy += 10) for (let xx = 0; xx < 1000; xx += 10) if (x.isPointInPath(s.p, xx, yy, s.rule || 'nonzero')) { n++; x0 = Math.min(x0, xx); y0 = Math.min(y0, yy); x1 = Math.max(x1, xx); y1 = Math.max(y1, yy); }
+  return [i, s.deco ? 'deco' : s.shade ? 'shade' : s.fixed ? 'fixed ' + s.fixed : 'c ' + s.c + (s.part ? '/' + s.part : ''), s.rule || '', 'src ' + s.src, n, n ? [x0, y0, x1, y1].join(',') : ''].join(' | ');
+});
+document.title = 'ok';
+window.__rows = rows;
+</script>
