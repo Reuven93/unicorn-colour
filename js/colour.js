@@ -519,6 +519,13 @@ export class Colouring {
   unicornColours(uid = 0) {
     const out = {};
     for (const r of this.regions) if (r.uid === uid && r.part) out[r.part + r.pi] = { c: this.colourOf(r), fx: r.fx, painted: !!Object.keys(r.counts).length };
+    // parts this picture does not show: colour name, or '=part' to copy a shown part
+    const defs = (this.pic && this.pic.defaults) || {};
+    for (const [k, v] of Object.entries(defs)) {
+      if (out[k] || !v) continue;
+      if (v[0] === '=') { if (out[v.slice(1)]) out[k] = { ...out[v.slice(1)] }; }
+      else if (COLOURS[v]) out[k] = { c: COLOURS[v], fx: null, painted: false };
+    }
     return out;
   }
   snapshot(w = 420) {

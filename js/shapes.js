@@ -124,3 +124,97 @@ export function line(pts) {
   pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
   return p;
 }
+
+// ---------- smooth hand-drawn shapes (Catmull-Rom splines through points) ----------
+function crSeg(p0, p1, p2, p3, k) {
+  return [p1[0] + (p2[0] - p0[0]) * k, p1[1] + (p2[1] - p0[1]) * k, p2[0] - (p3[0] - p1[0]) * k, p2[1] - (p3[1] - p1[1]) * k];
+}
+// closed smooth shape through the points
+export function blob(pts, tension = 1) {
+  const p = new Path2D(), n = pts.length, k = tension / 6;
+  p.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = crSeg(pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n], k);
+    p.bezierCurveTo(a, b, c, d, pts[(i + 1) % n][0], pts[(i + 1) % n][1]);
+  }
+  p.closePath();
+  return p;
+}
+// open smooth line through the points (for deco lines)
+export function curve(pts, tension = 1) {
+  const p = new Path2D(), n = pts.length, k = tension / 6;
+  p.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = crSeg(pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(n - 1, i + 2)], k);
+    p.bezierCurveTo(a, b, c, d, pts[i + 1][0], pts[i + 1][1]);
+  }
+  return p;
+}
+// points along the smooth open curve
+function sample(pts, per = 14) {
+  const out = [], n = pts.length, k = 1 / 6;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+    const [ax, ay, bx, by] = crSeg(p0, p1, p2, p3, k);
+    for (let j = 0; j < per; j++) {
+      const t = j / per, u = 1 - t;
+      out.push([u * u * u * p1[0] + 3 * u * u * t * ax + 3 * u * t * t * bx + t * t * t * p2[0],
+        u * u * u * p1[1] + 3 * u * u * t * ay + 3 * u * t * t * by + t * t * t * p2[1]]);
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
+}
+// a band along a smooth centre line; w = width per point (array) or [start, end]; 0 = pointed tip
+export function ribbon(pts, w, cap = true) {
+  const s = sample(pts);
+  const ws = Array.isArray(w) && w.length === pts.length ? w : [Array.isArray(w) ? w[0] : w, Array.isArray(w) ? w[1] : w];
+  const L = [0];
+  for (let i = 1; i < s.length; i++) L.push(L[i - 1] + Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]));
+  const tot = L[L.length - 1] || 1;
+  const width = (i) => {
+    const t = (L[i] / tot) * (ws.length - 1), a = Math.min(ws.length - 2, Math.floor(t)), f = t - a;
+    return (ws[a] * (1 - f) + ws[a + 1] * f) / 2;
+  };
+  const left = [], right = [];
+  for (let i = 0; i < s.length; i++) {
+    const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)];
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const h = width(i);
+    left.push([s[i][0] + nx * h, s[i][1] + ny * h]); right.push([s[i][0] - nx * h, s[i][1] - ny * h]);
+  }
+  const p = new Path2D();
+  left.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+  const he = width(s.length - 1), hs = width(0);
+  if (cap && he > 1) { const e = s[s.length - 1], r = right[right.length - 1], lft = left[left.length - 1];
+    p.arc(e[0], e[1], he, Math.atan2(lft[1] - e[1], lft[0] - e[0]), Math.atan2(r[1] - e[1], r[0] - e[0]), true); }
+  for (let i = right.length - 1; i >= 0; i--) p.lineTo(right[i][0], right[i][1]);
+  if (cap && hs > 1) { const e = s[0], r = right[0], lft = left[0];
+    p.arc(e[0], e[1], hs, Math.atan2(r[1] - e[1], r[0] - e[0]), Math.atan2(lft[1] - e[1], lft[0] - e[0]), true); }
+  p.closePath();
+  return p;
+}
+// one-piece puffy cloud (scalloped outline, no inner lines); flatter bumps underneath
+export function puff(cx, cy, w, h, n = 8, bump = 0.32) {
+  const p = new Path2D(), rx = w / 2, ry = h / 2;
+  const at = (a, k = 1) => [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k];
+  const a0 = Math.PI * 0.5;
+  p.moveTo(...at(a0));
+  for (let i = 0; i < n; i++) {
+    const a = a0 + ((i + 0.5) / n) * TAU, b = a0 + ((i + 1) / n) * TAU;
+    const under = Math.sin(a) > 0.35;
+    p.quadraticCurveTo(...at(a, 1 + (under ? bump * 0.25 : bump) * 1.25), ...at(b));
+  }
+  p.closePath();
+  return p;
+}
+// a spiral line (curl inside a mane lock or a shell)
+export function spiral(cx, cy, r, turns = 1.4, rot = 0, dir = 1) {
+  const p = new Path2D(), n = Math.round(turns * 40);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = rot + dir * t * turns * TAU, rr = r * (1 - t * 0.85);
+    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+    i ? p.lineTo(x, y) : p.moveTo(x, y);
+  }
+  return p;
+}

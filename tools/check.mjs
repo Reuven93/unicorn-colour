@@ -9,7 +9,7 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9333;
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--mute-audio', '--no-first-run', '--no-default-browser-check',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required',
-  `--user-data-dir=${process.env.LOCALAPPDATA}/hermes/cache/scratch/uc-chrome`, 'about:blank'], { stdio: 'ignore' });
+  `--user-data-dir=${process.env.LOCALAPPDATA}/hermes/cache/scratch/uc-chrome`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let ws, id = 0; const pending = new Map(); const errors = [];
