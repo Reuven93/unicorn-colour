@@ -78,7 +78,28 @@ const SPH = new THREE.SphereGeometry(1, 28, 20);
 const SPH_LO = new THREE.SphereGeometry(1, 14, 10);
 
 // ---------- the unicorn ----------
-export function buildUnicorn(col) {
+// shapes shared by the picture extras (made once, reused)
+function flatGeo(draw) { const s = new THREE.Shape(); draw(s); return new THREE.ShapeGeometry(s, 10); }
+const HEART_GEO = flatGeo((s) => { s.moveTo(0, -0.5); s.bezierCurveTo(-1.1, 0.1, -0.5, 0.95, 0, 0.42); s.bezierCurveTo(0.5, 0.95, 1.1, 0.1, 0, -0.5); });
+const FLOWER_GEO = flatGeo((s) => {
+  for (let i = 0; i <= 60; i++) { const a = (i / 60) * Math.PI * 2, r = 0.55 + 0.45 * Math.abs(Math.cos(a * 2.5)); i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+});
+// a tube along a curve that gets thinner from r0 to r1 (mermaid tail)
+function taperTube(pts, r0, r1, seg = 18, rad = 12) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, seg, 1, rad, false);
+  const pos = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const c = curve.getPointAt(i / seg), r = r0 + (r1 - r0) * (i / seg);
+    for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// look: { pic } = which picture she comes from, so she wears that picture's extras
+export function buildUnicorn(col, look = {}) {
+  const pic = look.pic;
   const P = (k, fb) => col[k] || col[fb] || { c: '#ffffff' };
   const M = {};
   const mat = (k, fb) => (M[k] ||= partMat(P(k, fb)));
@@ -95,8 +116,10 @@ export function buildUnicorn(col) {
     i ? starShape.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, -Math.sin(a) * r);
   }
   for (const s of [-1, 1]) {
-    const st = new THREE.Mesh(new THREE.ShapeGeometry(starShape), toon(new THREE.Color(P('mark0').c), { side: THREE.DoubleSide }));
+    // kawaii: big hearts on her hips instead of stars (her picture hugs a heart)
+    const st = new THREE.Mesh(pic === 'kawaii' ? HEART_GEO : new THREE.ShapeGeometry(starShape), toon(new THREE.Color(P('mark0').c), { side: THREE.DoubleSide }));
     st.position.set(s * 0.72, 1.74, -0.5); st.rotation.y = s * Math.PI / 2; body.add(st);
+    if (pic === 'kawaii') { st.scale.setScalar(0.62); st.position.set(s * 0.8, 1.72, -0.35); }
   }
 
   // head
@@ -112,7 +135,11 @@ export function buildUnicorn(col) {
     // lashes
     for (let k = 0; k < 3; k++) mk(head, new THREE.CylinderGeometry(0.012, 0.012, 0.09, 5), eyeM,
       [s * 0.44, 0.22 + k * 0.005, 0.2 + k * 0.05], null, [0.4 - k * 0.3, 0, s * -0.6], false);
-    mk(head, SPH_LO, toon(new THREE.Color(P('cheek0').c)), [s * 0.43, -0.13, 0.36], [0.05, 0.07, 0.09], null, false);
+    if (pic === 'kawaii') {
+      // heart-shaped cheeks
+      const ch = new THREE.Mesh(HEART_GEO, toon(new THREE.Color(P('cheek0').c), { side: THREE.DoubleSide }));
+      ch.position.set(s * 0.47, -0.13, 0.36); ch.rotation.y = s * 1.15; ch.scale.setScalar(0.2); head.add(ch);
+    } else mk(head, SPH_LO, toon(new THREE.Color(P('cheek0').c)), [s * 0.43, -0.13, 0.36], [0.05, 0.07, 0.09], null, false);
     mk(head, SPH_LO, eyeM, [s * 0.13, -0.12, 0.86], [0.035, 0.045, 0.02], null, false);
     // ears
     const ear = mk(head, new THREE.ConeGeometry(0.13, 0.38, 14), mat('ear0', 'body0'), [s * 0.25, 0.52, -0.12], null, [-0.15, 0, -s * 0.28]);
@@ -131,7 +158,7 @@ export function buildUnicorn(col) {
   U.horn = horn;
   // crown
   if (col.crown0) {
-    const cr = new THREE.Group(); cr.position.set(0, 0.5, -0.06); cr.rotation.x = -0.15; head.add(cr);
+    const cr = new THREE.Group(); cr.position.set(0, 0.5, -0.06); cr.rotation.x = -0.15; head.add(cr); U.crown = cr;
     const cm = mat('crown0');
     mk(cr, new THREE.CylinderGeometry(0.2, 0.22, 0.12, 20, 1, true), toon(new THREE.Color(P('crown0').c), { side: THREE.DoubleSide }), null, null, null, false);
     for (let i = 0; i < 6; i++) {
@@ -189,8 +216,116 @@ export function buildUnicorn(col) {
     const l2 = new THREE.Mesh(wGeo, wLight); l2.scale.setScalar(0.62); l2.position.set(0, 0.0, 0.01); inner.add(l2);
     U.wings.push({ g, s });
   }
+  pictureExtras(U, col, pic, head, body, starShape);
   root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   return U;
+}
+
+// ---------- each picture's own extras on the 3D unicorn ----------
+// Colours come from the child's colouring where the picture has that part (e.g. hat0), else a pretty default.
+function pictureExtras(U, col, pic, head, body, starShape) {
+  const C = (k, hex) => partMat(col[k] || { c: hex });
+  const dbl = (m) => { m.side = THREE.DoubleSide; return m; };
+  if (pic === 'pegasus') {
+    // big, proud wings
+    for (const w of U.wings) w.g.scale.set(w.s * 1.75, 1.75, 1.75);
+  }
+  if (pic === 'flowercrown') {
+    // a ring of flowers round her head, at the base of the horn
+    const fc = new THREE.Group(); fc.position.set(0, 0.36, 0.02); fc.rotation.x = -0.12; head.add(fc);
+    const vine = new THREE.Mesh(new THREE.TorusGeometry(1, 0.13, 6, 32), toon(0x5fbf5a));
+    vine.rotation.x = Math.PI / 2; vine.scale.set(0.42, 0.49, 0.42); fc.add(vine);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, k = i % 6;
+      const f = new THREE.Mesh(FLOWER_GEO, dbl(C('flower' + k, ['#ff7fc0', '#ffe14d', '#ff5470', '#4aa3ff', '#ffb3d9', '#a463ff'][k])));
+      f.position.set(Math.sin(a) * 0.44, 0.02, Math.cos(a) * 0.51); f.rotation.order = 'YXZ'; f.rotation.set(-0.55, a, 0); f.scale.setScalar(0.12);
+      fc.add(f);
+      const c = mk(fc, SPH_LO, C('flowerc' + k, k % 2 ? '#ff9a3c' : '#ffe14d'), null, [0.045, 0.045, 0.045], null, false);
+      c.position.copy(f.position).add(new THREE.Vector3(Math.sin(a) * 0.02, 0.012, Math.cos(a) * 0.02));
+    }
+  }
+  if (pic === 'birthday') {
+    // striped party hat with a pompom, and a bow tie
+    const hc = (col.hat0 || { c: '#ff5470' }).c, bc = (col.hatband0 || { c: '#ffffff' }).c;
+    const tex = canvasTex(32, 64, (x, w, h) => { x.fillStyle = hc; x.fillRect(0, 0, w, h); x.fillStyle = bc; for (let i = 0; i < 4; i++) x.fillRect(0, i * 16 + 5, w, 6); });
+    const hat = new THREE.Group(); hat.position.set(0.12, 0.66, -0.22); hat.rotation.set(-0.3, 0, -0.35); hat.scale.setScalar(1.3); head.add(hat);
+    mk(hat, new THREE.ConeGeometry(0.22, 0.6, 18), toon(0xffffff, { map: tex }), null, null, null);
+    mk(hat, SPH_LO, C('hatbow0', '#ffe14d'), [0, 0.33, 0], [0.09, 0.09, 0.09]);
+    const bt = new THREE.Group(); bt.position.set(0, 1.95, 1.02); bt.rotation.x = 0.55; bt.scale.setScalar(1.5); body.add(bt);
+    const bm = C('bowtie0', '#ffe14d');
+    for (const s of [-1, 1]) mk(bt, new THREE.ConeGeometry(0.14, 0.3, 12), bm, [s * 0.15, 0, 0.02], [1, 1, 0.45], [0, 0, s * Math.PI / 2]);
+    mk(bt, SPH_LO, C('bowknot0', '#ff5470'), [0, 0, 0.05], [0.07, 0.07, 0.06]);
+  }
+  if (pic === 'sleepy') {
+    // a floppy nightcap with a pompom and a little star (blanket colours from her picture)
+    // sits on the near side of her head (beside the horn, not behind it) and flops back
+    const cap = new THREE.Group(); cap.position.set(0.24, 0.46, -0.22); cap.rotation.set(-0.35, 0, -0.55); cap.scale.setScalar(1.35); head.add(cap);
+    const cm = C('blanket0', '#a463ff');
+    mk(cap, new THREE.TorusGeometry(0.25, 0.06, 8, 20), toon(0xffffff), [0, 0, 0], null, [Math.PI / 2, 0, 0]);
+    mk(cap, new THREE.CylinderGeometry(0.12, 0.25, 0.36, 16), cm, [0, 0.18, 0]);
+    const tip = new THREE.Group(); tip.position.set(0, 0.34, 0); tip.rotation.z = -1.15; cap.add(tip);
+    mk(tip, new THREE.ConeGeometry(0.12, 0.42, 14), cm, [0, 0.2, 0]);
+    mk(tip, SPH_LO, toon(0xffffff), [0, 0.43, 0], [0.09, 0.09, 0.09]);
+    const st = new THREE.Mesh(new THREE.ShapeGeometry(starShape), dbl(C('blanketstar0', '#ffe14d')));
+    st.position.set(0, 0.2, 0.2); st.scale.setScalar(0.55); cap.add(st);
+  }
+  if (pic === 'princess') {
+    // the crown comes from her picture (crown0); add a royal cape with a gold collar
+    const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 1.35, 22, 1, true, Math.PI / 2, Math.PI), dbl(C('cape0', '#e23a5e')));
+    cape.position.set(0, 1.6, -0.2); cape.rotation.x = Math.PI / 2; cape.scale.set(1, 1, 0.92); body.add(cape); U.cape = cape;
+    mk(body, new THREE.TorusGeometry(0.42, 0.06, 8, 24), C('crown0', '#ffd23f'), [0, 1.88, 0.6], null, [-1.02, 0, 0], false);
+    if (U.crown) U.crown.scale.setScalar(1.6); // a bigger crown, easy to see
+  }
+  if (pic === 'dancing') {
+    // ballerina tutu round her middle: a ruffled lower layer and a smooth upper layer
+    const tm = C('tutu0', '#ff7fc0'), lm = C('tutulace0', '#ffc6e3');
+    const ruff = new THREE.CylinderGeometry(0.82, 1.3, 0.3, 32, 1, true), rp = ruff.attributes.position;
+    for (let i = 0; i < rp.count; i++) if (rp.getY(i) < 0) { const a = Math.atan2(rp.getZ(i), rp.getX(i)); rp.setY(i, rp.getY(i) - 0.07 * Math.cos(a * 12)); }
+    ruff.computeVertexNormals();
+    for (const [g, y, m] of [[ruff, 1.36, tm], [new THREE.CylinderGeometry(0.84, 1.1, 0.2, 28, 1, true), 1.46, lm]]) {
+      const t = new THREE.Mesh(g, dbl(m));
+      t.position.set(0, y, 0); t.scale.z = 1.36; body.add(t);
+    }
+  }
+  if (pic === 'mermaid') {
+    // a fish tail with a fin instead of back legs and horse tail
+    U.legs[0].visible = U.legs[2].visible = false;
+    U.tail.visible = false;
+    const ft = new THREE.Group(); ft.position.set(0, 1.5, -0.7); body.add(ft); U.tail = ft; U.fish = true;
+    const pts = [[0, 0, 0], [0, -0.3, -0.45], [0, -0.5, -0.9], [0, -0.45, -1.35], [0, -0.22, -1.65]];
+    ft.add(new THREE.Mesh(taperTube(pts, 0.56, 0.14), C('tail0', '#3fc1c9')));
+    ft.add(new THREE.Mesh(taperTube(pts, 0.6, 0.18), outlineMat));
+    const fm = C('tail1', '#a463ff');
+    for (const s of [-1, 1]) mk(ft, SPH, fm, [s * 0.28, -0.14, -1.82], [0.36, 0.06, 0.2], [0.35, s * 0.55, 0]);
+    mk(ft, SPH_LO, fm, [0, -0.2, -1.66], [0.15, 0.13, 0.15]);
+  }
+}
+
+// small friends who follow her: a bunny (bunny picture) or her baby (mommy picture)
+function buildBunny() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const w = toon(0xfffafc), pk = toon(0xffb3d9), eyeM = new THREE.MeshBasicMaterial({ color: 0x3b2650 });
+  mk(body, SPH, w, [0, 0.42, 0], [0.34, 0.32, 0.4]);
+  mk(body, SPH, w, [0, 0.82, 0.3], [0.26, 0.24, 0.25]);
+  for (const s of [-1, 1]) {
+    const ear = mk(body, SPH_LO, w, [s * 0.1, 1.2, 0.22], [0.07, 0.26, 0.05], [-0.2, 0, s * -0.18]);
+    mk(ear, SPH_LO, pk, [0, 0, 0.55], [0.55, 0.8, 0.5], null, false);
+    mk(body, SPH_LO, eyeM, [s * 0.12, 0.88, 0.52], [0.035, 0.05, 0.03], null, false);
+    mk(body, SPH_LO, pk, [s * 0.16, 0.76, 0.48], [0.05, 0.035, 0.03], null, false);
+    mk(body, SPH_LO, w, [s * 0.16, 0.1, 0.2], [0.11, 0.08, 0.17]);
+  }
+  mk(body, SPH_LO, pk, [0, 0.8, 0.55], [0.04, 0.03, 0.03], null, false);
+  mk(body, SPH_LO, w, [0, 0.45, -0.42], [0.12, 0.12, 0.12]);
+  return { root, body, kind: 'bunny' };
+}
+function buildFriend(pic, col, baby) {
+  if (pic === 'bunny') return buildBunny();
+  if (pic === 'mommy') {
+    const B = buildUnicorn(baby || col, { pic: 'baby' });
+    B.root.scale.setScalar(0.52);
+    return { ...B, kind: 'baby' };
+  }
+  return null;
 }
 
 // ---------- the world ----------
@@ -353,18 +488,21 @@ export class Play {
   }
 
   // ---------- set up ----------
-  setUnicorn(colours) {
+  setUnicorn(colours, pic, baby) {
     twinklers.length = 0;
-    if (this.U) this.scene.remove(this.U.root);
-    this.U = buildUnicorn(colours);
+    if (this.U) { this.scene.remove(this.U.root); if (this.U.friend) this.scene.remove(this.U.friend.root); }
+    this.U = buildUnicorn(colours, { pic });
+    this.U.pic = pic;
+    this.U.friend = buildFriend(pic, colours, baby);
     this.scene.add(this.U.root);
+    if (this.U.friend) this.scene.add(this.U.friend.root);
     this.glitter = Object.values(colours).some((p) => p && p.fx === 'glitter');
   }
   setWorld(id) {
     const W = WORLDS.find((w) => w.id === id) || WORLDS[0];
     this.world = W;
-    const s = this.scene;
-    for (const o of [...s.children]) if (!this.U || o !== this.U.root) s.remove(o);
+    const s = this.scene, F = this.U && this.U.friend;
+    for (const o of [...s.children]) if (!this.U || (o !== this.U.root && !(F && o === F.root))) s.remove(o);
     this.particles = [];
     s.background = skyTex(W.sky[0], W.sky[1]);
     s.fog = new THREE.Fog(W.fog, W.id === 'sea' ? 18 : 40, W.id === 'sea' ? 90 : 150);
@@ -378,6 +516,7 @@ export class Play {
     this.props(W.id);
     this.spawnStars();
     if (this.U) s.add(this.U.root);
+    if (F) s.add(F.root);
     this.reset();
   }
   props(id) {
@@ -457,6 +596,13 @@ export class Play {
     this.got = 0;
     this.cb.onStars && this.cb.onStars(0, this.stars.length);
     this.camera.position.set(0, 4, -8);
+    const F = this.U && this.U.friend;
+    if (F) { F.pos = this.friendSpot(new THREE.Vector3()); F.root.position.copy(F.pos); F.yaw = this.p.yaw; F.phase = 0; F.speed = 0; }
+  }
+  // where the friend (bunny or baby) wants to be: a little behind her, on the left
+  friendSpot(v) {
+    const p = this.p, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    return v.set(p.x - fx * 1.3 + fz * 1.9, p.y, p.z - fz * 1.3 - fx * 1.9);
   }
 
   start() { if (!this.running) { this.running = true; this.resize(); this.clock.getDelta(); requestAnimationFrame(this.loop); } }
@@ -587,10 +733,36 @@ export class Play {
     U.body.position.y = onGround ? Math.abs(Math.sin(p.phase)) * 0.18 * Math.min(1, moving * 1.5) + Math.sin(t * 2) * 0.02 : 0;
     U.body.rotation.x = onGround ? Math.sin(p.phase * 2) * 0.04 * moving : (p.fly ? -0.12 * Math.min(1, moving + 0.3) : -0.15);
     U.head.rotation.x = Math.sin(p.phase * 2) * 0.08 * moving + Math.sin(t * 1.3) * 0.04;
-    U.tail.rotation.y = Math.sin(t * 3 + p.phase) * 0.35; U.tail.rotation.x = -0.25 * moving;
+    if (U.fish) { U.tail.rotation.x = Math.sin(t * 3 + p.phase * 0.5) * 0.14; U.tail.rotation.y = Math.sin(t * 1.7) * 0.12; } // mermaid tail swims
+    else { U.tail.rotation.y = Math.sin(t * 3 + p.phase) * 0.35; U.tail.rotation.x = -0.25 * moving; }
     U.mane.rotation.x = -0.05 * moving;
     const flap = p.fly ? Math.sin(t * 9) * 0.6 + 0.25 : (p.y > 0.05 ? Math.sin(t * 14) * 0.4 + 0.3 : 0.55 + Math.sin(t * 1.5) * 0.05);
     for (const w of U.wings) w.g.rotation.z = w.s * flap;
+    // her friend (bunny or baby) follows her
+    const F = U.friend;
+    if (F) {
+      const tg = this.friendSpot(this.tmpV || (this.tmpV = new THREE.Vector3()));
+      const ox = F.pos.x, oz = F.pos.z, k = Math.min(1, dt * 2.6);
+      F.pos.x += (tg.x - F.pos.x) * k; F.pos.z += (tg.z - F.pos.z) * k;
+      F.pos.y += (tg.y - F.pos.y) * Math.min(1, dt * 3);
+      const mvx = F.pos.x - ox, mvz = F.pos.z - oz;
+      F.speed += (Math.hypot(mvx, mvz) / Math.max(dt, 1e-3) - F.speed) * Math.min(1, dt * 6);
+      const ty = F.speed > 0.6 ? Math.atan2(mvx, mvz) : p.yaw;
+      let d = ty - F.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); F.yaw += d * Math.min(1, dt * 6);
+      F.phase += dt * (4 + F.speed * 1.6);
+      const fm = Math.min(1, F.speed / 5), air = F.pos.y > 0.2;
+      F.root.position.copy(F.pos); F.root.rotation.y = F.yaw;
+      if (F.kind === 'bunny') {
+        F.body.position.y = air ? 0 : (fm > 0.1 ? Math.abs(Math.sin(F.phase * 0.8)) * 0.55 * fm : Math.max(0, Math.sin(t * 3)) * 0.1);
+        F.body.rotation.x = air ? -0.25 : -0.25 * fm * Math.cos(F.phase * 0.8);
+      } else {
+        F.legs.forEach((g, i) => { const a = air ? (i % 2 ? -0.9 : 0.75) : Math.sin(F.phase + legOff[i]) * 0.75 * fm; g.rotation.x += (a - g.rotation.x) * Math.min(1, dt * 14); });
+        F.body.position.y = air ? 0 : Math.abs(Math.sin(F.phase)) * 0.18 * fm;
+        F.head.rotation.x = Math.sin(t * 1.6 + 1) * 0.06;
+        F.tail.rotation.y = Math.sin(t * 3.4 + 1) * 0.35;
+        for (const w of F.wings) w.g.rotation.z = w.s * flap;
+      }
+    }
     U.horn.material.emissive && (U.horn.material.emissiveIntensity = 0.2 + 0.15 * Math.sin(t * 3));
     for (const m of twinklers) m.emissiveIntensity = 0.12 + 0.12 * Math.sin(t * 6);
     // shadow

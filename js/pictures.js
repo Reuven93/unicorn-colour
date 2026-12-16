@@ -114,20 +114,21 @@ function horn(k, x, y, L, w, ang, c, part = 'horn', swirls = [0.22, 0.45, 0.66])
   }
 }
 // a bow: two loops and a knot (size sz, turned ang degrees)
-function bow(k, x, y, sz, c, ang = 0, knot) {
+function bow(k, x, y, sz, c, ang = 0, knot, part) {
+  // part: name for the 3D unicorn (e.g. 'bowtie' -> bowtie0..3, knot 'bowknot0')
   const P = (px, py) => rp(x, y, ang, px * sz, py * sz);
-  k.r(blob([P(-0.2, 0), P(-1.1, -0.75), P(-1.35, 0), P(-1.1, 0.75)], 0.75), c);
-  k.r(blob([P(0.2, 0), P(1.1, -0.75), P(1.35, 0), P(1.1, 0.75)], 0.75), c);
-  k.r(blob([P(-0.15, 0.25), P(-0.55, 1.25), P(-0.2, 1.2)], 0.6), c);
-  k.r(blob([P(0.15, 0.25), P(0.55, 1.25), P(0.2, 1.2)], 0.6), c);
-  k.r(circ(x, y, sz * 0.34), knot || c);
+  k.r(blob([P(-0.2, 0), P(-1.1, -0.75), P(-1.35, 0), P(-1.1, 0.75)], 0.75), c, part);
+  k.r(blob([P(0.2, 0), P(1.1, -0.75), P(1.35, 0), P(1.1, 0.75)], 0.75), c, part);
+  k.r(blob([P(-0.15, 0.25), P(-0.55, 1.25), P(-0.2, 1.2)], 0.6), c, part);
+  k.r(blob([P(0.15, 0.25), P(0.55, 1.25), P(0.2, 1.2)], 0.6), c, part);
+  k.r(circ(x, y, sz * 0.34), knot || c, part && 'bowknot');
   k.d(curve([P(-0.45, -0.1), P(-0.8, -0.25), P(-1.05, -0.15)]), 3);
   k.d(curve([P(0.45, -0.1), P(0.8, -0.25), P(1.05, -0.15)]), 3);
 }
 // cute flower (petals + middle)
-function bloom(k, x, y, r, pc, cc = 'yellow', n = 5) {
-  k.r(petals(x, y, r, n), pc);
-  k.r(circ(x, y, r * 0.36), cc);
+function bloom(k, x, y, r, pc, cc = 'yellow', n = 5, part) {
+  k.r(petals(x, y, r, n), pc, part);
+  k.r(circ(x, y, r * 0.36), cc, part && part + 'c');
 }
 function leaf(k, x, y, len, ang, c = 'green') {
   const a = (ang * Math.PI) / 180, ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
@@ -287,12 +288,12 @@ function uHead(k, c, o = {}) {
   } else horn(k, hb[0], hb[1], 112, 48, 18, c.horn);
   uAccHead(k, c, acc, o);
 }
-function partyHat(k, c, x, y, ang) {
-  // straight cone, so the one wide band fits it exactly
+function partyHat(k, c, x, y, ang, tag) {
+  // straight cone, so the one wide band fits it exactly; tag = true names the parts for the 3D unicorn
   const P = (px, py) => rp(x, y, ang, px, py), hw = (h) => 52 * (1 + h / 130);
-  k.r(poly([P(-52, 0), P(0, -130), P(52, 0)]), c.acc);
-  k.r(poly([P(-hw(-40), -40), P(-hw(-80), -80), P(hw(-80), -80), P(hw(-40), -40)]), c.acc2);
-  k.r(circ(...P(0, -134), 26), c.bow);
+  k.r(poly([P(-52, 0), P(0, -130), P(52, 0)]), c.acc, tag && 'hat');
+  k.r(poly([P(-hw(-40), -40), P(-hw(-80), -80), P(hw(-80), -80), P(hw(-40), -40)]), c.acc2, tag && 'hatband');
+  k.r(circ(...P(0, -134), 26), c.bow, tag && 'hatbow');
 }
 function uAccHead(k, c, acc, o) {
   if (acc.includes('nightcap')) {
@@ -352,11 +353,11 @@ function skirt(x0, x1, top, bx0, bx1, bot, n) {
   for (let i = 0; i < n; i++) { const a = bx1 - i * w, b = a - w; d += ` Q ${(a + b) / 2} ${bot + 34} ${b} ${bot}`; }
   return path(d + ' Z');
 }
-function uTutu(k, c, at = [0, 0]) {
+function uTutu(k, c, at = [0, 0], tag) {
   // level skirt around the hips; 'at' is the hip point, so it stays flat even when the body leans
   const tr = (p) => { const q = new Path2D(); q.addPath(p, new DOMMatrix().translate(at[0], at[1])); return q; };
-  k.r(tr(skirt(-70, 70, -46, -150, 150, 52, 8)), c.acc);
-  k.r(tr(skirt(-70, 70, -46, -112, 112, 6, 6)), c.acc2);
+  k.r(tr(skirt(-70, 70, -46, -150, 150, 52, 8)), c.acc, tag && 'tutu');
+  k.r(tr(skirt(-70, 70, -46, -112, 112, 6, 6)), c.acc2, tag && 'tutulace');
 }
 function uWing(k, c, ws, dx = 0, dy = 0) {
   const W = [-5 + dx, -50 + dy];
@@ -467,8 +468,8 @@ function sleepy() {
   // a star blanket over her back
   const bk = kit(s), n0 = s.length;
   const [bx, by] = artPoint(SLEEPY.VB, SL, 560, 420);
-  bk.r(blob([[bx - 120, by - 30], [bx - 40, by - 70], [bx + 80, by - 66], [bx + 150, by - 20], [bx + 150, by + 70], [bx - 110, by + 76]], 0.8), 'purple');
-  bk.r(star(bx + 20, by + 4, 34), 'yellow');
+  bk.r(blob([[bx - 120, by - 30], [bx - 40, by - 70], [bx + 80, by - 66], [bx + 150, by - 20], [bx + 150, by + 70], [bx - 110, by + 76]], 0.8), 'purple', 'blanket');
+  bk.r(star(bx + 20, by + 4, 34), 'yellow', 'blanketstar');
   for (const [dx, dy, r] of [[-80, -10, 18], [90, 20, 16], [-30, 45, 14], [110, -30, 13]]) bk.r(star(bx + dx, by + dy, r), 'yellow');
   lineStyle(s, n0, '#6b3f8f', 2.5);
   for (const [zx, zy, zs] of [[760, 240, 34], [810, 175, 42], [872, 100, 52]]) {
@@ -495,7 +496,7 @@ function portrait() {
   const [hx, hy] = artPoint(SITTING.VB, SP, 617, 262);
   for (const [dx, dy, ang] of [[-120, 10, -160], [-60, -20, -120], [60, -20, -60], [120, 10, -20]]) leaf(kc, hx + dx, hy + dy, 36, ang);
   [[-140, 24, 'pink'], [-96, -6, 'yellow'], [-48, -22, 'red'], [48, -22, 'blue'], [96, -6, 'pink'], [140, 24, 'purple']].forEach(([dx, dy, pc], i) =>
-    bloom(kc, hx + dx, hy + dy, i % 2 ? 22 : 27, pc, i % 2 ? 'orange' : 'yellow'));
+    bloom(kc, hx + dx, hy + dy, i % 2 ? 22 : 27, pc, i % 2 ? 'orange' : 'yellow', 5, 'flower'));
   lineStyle(s, n0, '#111', 5);
   const kg = kit(s);
   bloom(kg, 80, 620, 44, 'pink'); bloom(kg, 180, 660, 30, 'blue'); bloom(kg, 930, 610, 44, 'purple'); bloom(kg, 840, 665, 28, 'orange');
@@ -556,9 +557,9 @@ function birthday() {
   // party hat and bow tie on top
   const kh = kit(s), n0 = s.length;
   const [hx, hy] = artPoint(HAPPY.VB, HH, 262, 200);
-  partyHat(kh, { acc: 'red', acc2: 'white', bow: 'yellow' }, hx, hy + 6, 22);
+  partyHat(kh, { acc: 'red', acc2: 'white', bow: 'yellow' }, hx, hy + 6, 22, true);
   const [nx, ny] = artPoint(HAPPY.VB, HH, 330, 470);
-  bow(kh, nx, ny, 38, 'yellow', 60, 'red');
+  bow(kh, nx, ny, 38, 'yellow', 60, 'red', 'bowtie');
   lineStyle(s, n0, '#8c2a55', 3);
   return s;
 }
@@ -693,7 +694,7 @@ function rearing() {
   // a ballerina tutu round her hips
   const kt = kit(s), n0 = s.length;
   const at = artPoint(MAHUA.VB, RE, 600, 610);
-  uTutu(kt, { acc: 'pink', acc2: 'lightpink' }, at);
+  uTutu(kt, { acc: 'pink', acc2: 'lightpink' }, at, true);
   lineStyle(s, n0, '#111', 4);
   return s;
 }

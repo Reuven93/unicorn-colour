@@ -207,7 +207,7 @@ async function saveNow() {
   if (!current || !colouring || !colouring.regions) return;
   try {
     const data = await colouring.serialize();
-    Object.assign(current, data, { thumb: colouring.snapshot(420).toDataURL('image/jpeg', 0.85), colours: colouring.unicornColours(0), updated: Date.now() });
+    Object.assign(current, data, { thumb: colouring.snapshot(420).toDataURL('image/jpeg', 0.85), colours: colouring.unicornColours(0), baby: colouring.regions.some((r) => r.uid === 1 && r.part) ? colouring.unicornColours(1) : null, updated: Date.now() });
     const { _cheered, ...rec } = current;
     await store.put(rec);
   } catch (e) { console.warn('save failed', e); }
@@ -285,8 +285,8 @@ async function startPlay(rec) {
   current = rec;
   show('play');
   try { await initPlay(); } catch (e) { console.error(e); toast('3D did not start on this device'); return; }
-  play.setUnicorn(rec.colours || {});
-  setWorld(rec.world || ({ night: 'night', castle: 'castle', clouds: 'clouds', sea: 'sea', garden: 'garden', candy: 'candy' }[rec.picId] || 'meadow'));
+  play.setUnicorn(rec.colours || {}, rec.picId, rec.baby); // picId: the picture's own extras (hat, tail, friend ...)
+  setWorld(rec.world || ({ night: 'night', castle: 'castle', clouds: 'clouds', sea: 'sea', garden: 'garden', candy: 'candy' }[rec.picId] || getPicture(rec.picId).world || 'meadow'));
   $('#p-name').textContent = rec.name || 'Unicorn';
   $('#p-fly').classList.remove('on'); $('#p-fly small').textContent = 'Fly';
   play.start();
