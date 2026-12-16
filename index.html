@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Unicorns">
+<meta name="theme-color" content="#ffd6ef">
+<title>Unicorn Colour Game</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg-sparkles" aria-hidden="true"></div>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <div class="title-wrap">
+    <div class="big-uni bob">🦄</div>
+    <h1 class="rainbow-text">Unicorn<br>Colour Game</h1>
+  </div>
+  <div class="home-buttons">
+    <button class="big-btn pink" id="btn-colour" data-say="Let's colour!"><span>🎨</span>Colour</button>
+    <button class="big-btn purple" id="btn-gallery" data-say="My unicorns"><span>🦄</span>My Unicorns</button>
+  </div>
+</section>
+
+<!-- PICK A PICTURE -->
+<section id="pick" class="screen">
+  <header class="bar">
+    <button class="round-btn" data-go="home" aria-label="Home">🏠</button>
+    <h2>Pick a unicorn</h2>
+    <span class="spacer"></span>
+  </header>
+  <div id="pick-grid" class="card-grid"></div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery" class="screen">
+  <header class="bar">
+    <button class="round-btn" data-go="home" aria-label="Home">🏠</button>
+    <h2>My Unicorns</h2>
+    <span class="spacer"></span>
+  </header>
+  <div id="gallery-grid" class="card-grid"></div>
+  <p id="gallery-empty" class="empty">No unicorns yet. Tap 🎨 to colour one!</p>
+</section>
+
+<!-- COLOURING -->
+<section id="colour" class="screen">
+  <header class="bar colour-bar">
+    <button class="round-btn" id="c-home" aria-label="Home">🏠</button>
+    <button class="round-btn" id="c-undo" aria-label="Undo">↩️</button>
+    <button class="round-btn" id="c-numbers" aria-label="Numbers">🔢</button>
+    <button class="round-btn hidden" id="c-zoom" aria-label="Zoom out">🔍</button>
+    <button class="round-btn mute-btn" aria-label="Sound">🔊</button>
+    <span class="spacer"></span>
+    <button class="pill-btn magic" id="c-finish" aria-label="Magic finish">🪄 Magic</button>
+    <button class="pill-btn done" id="c-done" aria-label="Done">✅ Done</button>
+  </header>
+  <div class="colour-main">
+    <nav class="tools" id="tools">
+      <button class="tool active" data-tool="fill" data-say="Magic fill"><span>🪣</span></button>
+      <button class="tool" data-tool="crayon" data-say="Crayon"><span>🖍️</span></button>
+      <button class="tool" data-tool="glitter" data-say="Glitter"><span>✨</span></button>
+      <button class="tool" data-tool="rainbow" data-say="Rainbow"><span>🌈</span></button>
+      <button class="tool" data-tool="sticker" data-say="Stickers"><span>⭐</span></button>
+      <button class="tool" data-tool="eraser" data-say="Rubber"><span>🧽</span></button>
+      <div class="sizes" id="sizes">
+        <button class="size" data-size="0"><i style="width:12px;height:12px"></i></button>
+        <button class="size active" data-size="1"><i style="width:22px;height:22px"></i></button>
+        <button class="size" data-size="2"><i style="width:34px;height:34px"></i></button>
+      </div>
+    </nav>
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="paint-canvas"></canvas>
+      <div id="bin" class="bin hidden">🗑️</div>
+    </div>
+    <aside class="palette" id="palette">
+      <div id="pal-main" class="pal-main"></div>
+      <button class="more-btn" id="pal-more-btn">🎨 more</button>
+      <div id="pal-more" class="pal-more hidden"></div>
+      <div id="sticker-tray" class="sticker-tray hidden"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- NAME MODAL -->
+<div id="name-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2 class="rainbow-text">Wow! So beautiful!</h2>
+    <img id="name-thumb" alt="">
+    <p class="modal-q">What is her name?</p>
+    <div id="name-options" class="name-options"></div>
+    <button class="round-btn dice" id="name-dice" aria-label="More names">🎲</button>
+    <button class="big-btn pink" id="name-go"><span>▶</span>Play!</button>
+  </div>
+</div>
+
+<!-- PLAY -->
+<section id="play" class="screen">
+  <div id="play-stage"></div>
+  <header class="play-top">
+    <button class="round-btn" id="p-home" aria-label="Home">🏠</button>
+    <button class="round-btn" id="p-colour" aria-label="Colour more">🎨</button>
+    <span class="spacer"></span>
+    <div class="star-count"><span id="p-name">Sparkle</span> · ⭐ <b id="p-stars">0</b></div>
+    <span class="spacer"></span>
+    <button class="round-btn mute-btn" aria-label="Sound">🔊</button>
+    <button class="round-btn" id="p-world" aria-label="Places">🌍</button>
+  </header>
+  <div id="world-strip" class="world-strip hidden"></div>
+  <div class="joy" id="joy"><div class="joy-knob" id="joy-knob">🦄</div></div>
+  <div class="act-btns">
+    <button class="act love" id="p-trick" aria-label="Love">💖</button>
+    <button class="act fly" id="p-fly" aria-label="Fly"><span>🪽</span><small>Fly</small></button>
+    <button class="act jump" id="p-jump" aria-label="Jump"><span>⬆️</span><small>Jump</small></button>
+  </div>
+  <div id="cheer" class="cheer hidden">🌟 Hooray! 🌟</div>
+</section>
+
+<button id="mute" class="round-btn mute mute-btn" aria-label="Sound">🔊</button>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
