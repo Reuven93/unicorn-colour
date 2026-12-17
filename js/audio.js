@@ -1,7 +1,9 @@
 // Soft music-box music and sound effects, made in code (no sound files).
 let ctx = null, master, musicBus, sfxBus, echo;
 let muted = localStorage.getItem('uc-muted') === '1';
-let musicOn = false, musicTimer = null, nextNote = 0, step = 0;
+let musicOn = false, musicTimer = null, nextNote = 0;
+let musicWanted = localStorage.getItem('uc-music') !== '0';
+const MUSIC_VOL = 0.13;
 
 export const isMuted = () => muted;
 
@@ -15,7 +17,10 @@ export function unlock() {
     const fb = ctx.createGain(); fb.gain.value = 0.32;
     const wet = ctx.createGain(); wet.gain.value = 0.35;
     echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(master);
-    musicBus = ctx.createGain(); musicBus.gain.value = 0.16; musicBus.connect(master); musicBus.connect(echo);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicWanted ? MUSIC_VOL : 0;
+    const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 1800; // takes the sharp edge off
+    musicBus.connect(soft); soft.connect(master);
+    const mEcho = ctx.createGain(); mEcho.gain.value = 0.4; soft.connect(mEcho); mEcho.connect(echo);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(master); sfxBus.connect(echo);
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -41,21 +46,71 @@ function tone(freq, t, dur, { type = 'sine', vol = 0.3, bus = sfxBus, attack = 0
 }
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
-// ---- music: gentle music box in C major pentatonic ----
-const MELODY = [76, 79, 81, 79, 76, 74, 72, 74, 76, 76, 74, null, 72, 76, 79, 84, 81, 79, 76, 79, 81, 79, 76, 74, 72, 74, 72, null, null, null, null, null];
-const BASS = [48, 55, 57, 52, 53, 48, 55, 43];
+// ---- music: calm songs made fresh each time (never the same loop) ----
+// 4 songs, each with its own key, speed and chords. Each song is 32 bars (about 2 minutes):
+// sections A A B A, twice, with the tune changed a little each time. Then a short rest and the next song.
+// Soft and low: no high bright notes, slow soft start of each note, quiet pads under the tune.
+const SONGS = [
+  { root: 60, bpm: 68, a: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], b: [[5, 9, 12], [0, 4, 7], [2, 5, 9], [7, 11, 14]] },  // C: lullaby
+  { root: 57, bpm: 74, a: [[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]], b: [[5, 8, 12], [3, 7, 10], [8, 12, 15], [10, 14, 17]] }, // A minor-ish: dreamy
+  { root: 62, bpm: 80, a: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], b: [[2, 5, 9], [7, 11, 14], [0, 4, 7], [7, 11, 14]] },  // D: walk in the garden
+  { root: 55, bpm: 64, a: [[0, 4, 7], [5, 9, 12], [0, 4, 7], [7, 11, 14]], b: [[9, 12, 16], [5, 9, 12], [2, 5, 9], [7, 11, 14]] },   // G: slow waltz feel
+];
+const PENT = [0, 2, 4, 7, 9];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+let song = null, bars = [], barIx = 0, songIx = Math.floor(Math.random() * SONGS.length), rest = 0;
+
+// a 4-bar tune: 8 notes per bar (eighths), many rests; notes close to the last one, chord notes on strong beats
+function makeTune(s, chords, from) {
+  const tune = []; let last = from;
+  const scale = []; for (let o = 12; o <= 21; o++) if (PENT.includes(o % 12)) scale.push(s.root + o);
+  for (const ch of chords) {
+    const bar = [];
+    for (let i = 0; i < 8; i++) {
+      const strong = i % 4 === 0;
+      if (!strong && Math.random() < (i % 2 ? 0.75 : 0.45)) { bar.push(null); continue; }
+      let pool = strong ? ch.map((n) => s.root + 12 + (n % 12)).concat(ch.map((n) => s.root + 24 + (n % 12))) : scale;
+      pool = pool.filter((n) => n <= s.root + 21 && Math.abs(n - last) <= 5);
+      const n = pool.length ? pick(pool) : last;
+      bar.push(n); last = n;
+    }
+    tune.push(bar);
+  }
+  return tune;
+}
+const vary = (tune) => tune.map((bar) => bar.map((n) => (n && Math.random() < 0.2 ? null : n)));
+function newSong() {
+  song = SONGS[songIx % SONGS.length]; songIx++;
+  const A = makeTune(song, song.a, song.root + 16), B = makeTune(song, song.b, song.root + 19);
+  bars = [];
+  for (let r = 0; r < 2; r++) for (const [t, ch] of [[A, song.a], [vary(A), song.a], [B, song.b], [r ? A : vary(A), song.a]]) t.forEach((bar, i) => bars.push({ bar, ch: ch[i] }));
+  barIx = 0;
+}
+function playBar(t) {
+  const { bar, ch } = bars[barIx];
+  const beat = 60 / song.bpm, e = beat / 2, barLen = beat * 4;
+  ch.forEach((n) => { tone(midi(song.root + n), t, barLen * 1.1, { vol: 0.035, bus: musicBus, attack: 0.6 }); }); // soft pad
+  tone(midi(song.root - 12 + (ch[0] % 12)), t, beat * 2.2, { vol: 0.08, bus: musicBus, attack: 0.04 });          // bass
+  tone(midi(song.root - 12 + (ch[0] % 12) + 7), t + beat * 2, beat * 2, { vol: 0.05, bus: musicBus, attack: 0.04 });
+  bar.forEach((n, i) => { if (n) tone(midi(n), t + i * e, e * 3.2, { type: 'triangle', vol: 0.11, bus: musicBus, attack: 0.025 }); });
+  return barLen;
+}
 function startMusic() {
-  musicOn = true; nextNote = ctx.currentTime + 0.2; step = 0;
+  musicOn = true; nextNote = ctx.currentTime + 0.3; newSong();
   musicTimer = setInterval(() => {
     if (!ctx) return;
-    const beat = 60 / 84 / 2;
-    while (nextNote < ctx.currentTime + 0.3) {
-      const n = MELODY[step % MELODY.length];
-      if (n) { tone(midi(n), nextNote, 1.2, { type: 'triangle', vol: 0.22, bus: musicBus }); tone(midi(n + 12), nextNote, 0.6, { vol: 0.05, bus: musicBus }); }
-      if (step % 4 === 0) tone(midi(BASS[(step / 4) % BASS.length]), nextNote, 2.2, { vol: 0.12, bus: musicBus, attack: 0.03 });
-      nextNote += beat; step++;
+    while (nextNote < ctx.currentTime + 0.5) {
+      if (rest > 0) { nextNote += rest; rest = 0; continue; }
+      nextNote += playBar(nextNote); barIx++;
+      if (barIx >= bars.length) { newSong(); rest = 4; }
     }
-  }, 100);
+  }, 150);
+}
+export const isMusicOn = () => musicWanted;
+export function setMusic(on) {
+  musicWanted = on;
+  localStorage.setItem('uc-music', on ? '1' : '0');
+  if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, ctx.currentTime, 0.1);
 }
 
 // ---- sound effects ----

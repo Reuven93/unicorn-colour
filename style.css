@@ -61,7 +61,9 @@ h1 { font-size: min(9vh, 11vw); margin: 0.1em 0 0; line-height: 1.02; font-weigh
 .pill-btn.done.glow { animation: glow 1s ease-in-out infinite; }
 @keyframes glow { 0%, 100% { transform: scale(1); box-shadow: var(--shadow), 0 0 0 0 rgba(80, 220, 120, 0.7); } 50% { transform: scale(1.08); box-shadow: var(--shadow), 0 0 0 14px rgba(80, 220, 120, 0); } }
 .mute { position: fixed; right: 16px; bottom: calc(16px + var(--safe-b)); z-index: 50; width: 54px; height: 54px; font-size: 26px; }
-body.in-colour #mute, body.in-play #mute { display: none; }
+body.in-colour #mute, body.in-play #mute, body.in-colour #music, body.in-play #music { display: none; }
+.mute.music { right: 80px; }
+.music-btn.off { opacity: .35; filter: grayscale(1); }
 
 /* cards */
 .card-grid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px; padding: 10px 24px 40px; align-content: start; }

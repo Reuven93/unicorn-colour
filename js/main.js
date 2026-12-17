@@ -42,8 +42,12 @@ $$('[data-say]').forEach((b) => b.addEventListener('click', () => sfx.say(b.data
 $('#btn-colour').addEventListener('click', () => { sfx.chime(); show('pick'); });
 $('#btn-gallery').addEventListener('click', () => { sfx.chime(); show('gallery'); });
 
-function syncMute() { $$('.mute-btn').forEach((b) => { b.textContent = sfx.isMuted() ? '🔇' : '🔊'; }); }
-$$('.mute-btn').forEach((b) => b.addEventListener('click', () => { sfx.setMuted(!sfx.isMuted()); syncMute(); }));
+function syncMute() {
+  $$('.mute-btn:not(.music-btn)').forEach((b) => { b.textContent = sfx.isMuted() ? '🔇' : '🔊'; });
+  $$('.music-btn').forEach((b) => b.classList.toggle('off', !sfx.isMusicOn()));
+}
+$$('.mute-btn:not(.music-btn)').forEach((b) => b.addEventListener('click', () => { sfx.setMuted(!sfx.isMuted()); syncMute(); }));
+$$('.music-btn').forEach((b) => b.addEventListener('click', () => { sfx.setMusic(!sfx.isMusicOn()); syncMute(); }));
 syncMute();
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.add('hidden'), 1800); }
